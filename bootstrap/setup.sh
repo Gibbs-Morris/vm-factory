@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
   echo "Requires Linux x86_64" >&2
   exit 1
 }
-for tool in git curl jq python3.12 unzip tar sha256sum; do
+for tool in git curl jq python3.12 unzip tar sha256sum flock cmp; do
   command -v "$tool" >/dev/null || {
     echo "Missing prerequisite: $tool" >&2
     exit 1
@@ -20,6 +20,11 @@ fi
 # Resolve the base interpreter before replacing a previously activated venv.
 python=$(python3.12 -I -c 'import sys; print(sys.base_prefix + "/bin/python3.12")')
 mkdir -p .tools/cache
+exec 9<.tools
+flock -n -x 9 || {
+  echo "Setup or validation is using .tools. Retry when it finishes." >&2
+  exit 1
+}
 # Restore the prior toolchain if a download, verification or smoke test fails.
 backup=$(mktemp -d .tools/backup.XXXXXXXX)
 finish_install() {
@@ -88,4 +93,6 @@ shfmt --version
 .tools/installed/venv/bin/yamllint --version
 actionlint --version
 gitleaks version
-sha256sum bootstrap/{setup.sh,tools.lock,requirements.txt} >.tools/installed/manifest.sha256
+# Publish the completion marker only after every checksum has been written.
+bash bootstrap/manifest.sh >"$backup/manifest.sha256"
+mv "$backup/manifest.sha256" .tools/installed/manifest.sha256

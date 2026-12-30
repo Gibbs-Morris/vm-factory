@@ -2,7 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/check-paths.sh
-sha256sum --check --status .tools/installed/manifest.sha256 || {
+if [[ ! -d .tools || -L .tools || -L .tools/installed ]]; then
+  echo "Expected local .tools directories. Run bash bootstrap/setup.sh" >&2
+  exit 1
+fi
+exec 9<.tools
+flock -n -s 9 || {
+  echo "Setup is replacing the tools. Retry after it finishes." >&2
+  exit 1
+}
+bash bootstrap/manifest.sh .tools/installed/manifest.sha256 || {
   echo "Run bash bootstrap/setup.sh first" >&2
   exit 1
 }
@@ -19,6 +28,12 @@ bash tests/validation/paths.sh
 # Include new source files locally, excluding ignored caches and private inputs.
 files=$(mktemp -d .tools/scan.XXXXXXXX)
 trap 'rm -rf -- "$files"' EXIT
+head -n 1 .tools/installed/manifest.sha256 >"$files/partial"
+if bash bootstrap/manifest.sh "$files/partial"; then
+  echo "Incomplete setup manifest accepted" >&2
+  exit 1
+fi
+mkdir "$files/source"
 git ls-files -co --exclude-standard -z >"$files/paths"
 shell=() yaml=() powershell=() hcl=()
 while IFS= read -r -d '' path; do
@@ -40,9 +55,9 @@ while IFS= read -r -d '' path; do
     }
     ;;
   esac
-  cp -P --parents -- "$path" "$files/"
+  cp -P --parents -- "$path" "$files/source/"
 done <"$files/paths"
-gitleaks dir --redact --no-banner "$files"
+gitleaks dir --redact --no-banner "$files/source"
 gitleaks git --redact --no-banner .
 shfmt -d "${shell[@]}"
 shellcheck -x "${shell[@]}"
@@ -50,7 +65,9 @@ yamllint --strict "${yaml[@]}"
 actionlint
 pwsh -NoProfile -NonInteractive -File tests/validation/Analyze.ps1 "${powershell[@]}"
 for template in "${hcl[@]}"; do packer fmt -check -diff "$template"; done
-bash tests/validation/profile.sh
+# Packer auto-loads *.auto.pkrvars.* from the template directory, including
+# ignored operator files. Use the same filtered snapshot as the secret scan.
+(cd "$files/source" && bash tests/validation/profile.sh)
 .tools/installed/venv/bin/python -I - <<'PY'
 from pathlib import Path
 import yaml
