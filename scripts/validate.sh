@@ -67,7 +67,7 @@ pwsh -NoProfile -NonInteractive -File tests/validation/Analyze.ps1 "${powershell
 for template in "${hcl[@]}"; do packer fmt -check -diff "$template"; done
 # Packer auto-loads *.auto.pkrvars.* from the template directory, including
 # ignored operator files. Use the same filtered snapshot as the secret scan.
-(cd "$files/source" && bash tests/validation/profile.sh)
+(cd "$files/source" && pwsh -NoProfile -NonInteractive -File tests/validation/Test-Profile.ps1)
 .tools/installed/venv/bin/python -I - <<'PY'
 from pathlib import Path
 import yaml

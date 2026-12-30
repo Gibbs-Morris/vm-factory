@@ -46,6 +46,19 @@ The suite also checks three cloud-init security settings locally.
 These checks do not boot a VM
 or validate the complete cloud-init schema.
 
+## Check the profile on Windows or Linux
+
+With PowerShell 7.2+ and Packer 1.16.3 on PATH, run the same profile test
+used in CI from the repository root. On Linux, activate the tools first
+with `source bootstrap/env.sh` in Bash.
+
+```powershell
+pwsh -NoProfile -File ./tests/validation/Test-Profile.ps1
+```
+
+This checks the single foundation template and example inputs without
+Hyper-V. Use the full Linux suite for linting and secret detection.
+
 ## First image
 
 [Example inputs](config/examples/base.pkrvars.json) resolve to

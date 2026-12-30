@@ -4,6 +4,10 @@
   requested. Inspect Git status first and preserve unrelated changes.
 - Read README.md and docs/architecture/overview.md before changing an interface.
   Record significant changes in docs/adr and update examples with the code.
+- Prefer cross-platform PowerShell 7 for shared automation that can run on
+  Windows and Linux. Use portable paths, check native exit codes and isolate
+  Hyper-V cmdlets in Windows-only scripts. Keep Linux bootstrap independent
+  of PowerShell because it installs the runtime.
 - Keep host operations in PowerShell, guest provisioning in idempotent shell,
   instance identity in cloud-init and image inputs under images/. Parameterize
   host values. Never introduce a default switch name, private path or credential.

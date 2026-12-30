@@ -15,6 +15,11 @@ bash scripts/validate.sh
 git diff --check
 ```
 
+Prefer PowerShell 7 for automation shared by Linux and Windows. Use
+`Join-Path` with `$PSScriptRoot` and check `$LASTEXITCODE` after native
+commands. Keep guest provisioning in shell and Hyper-V calls in Windows
+scripts.
+
 For PowerShell use the bundled module in a project shell. Preview formatted
 text before replacing the original.
 
