@@ -9,7 +9,7 @@ any outstanding Windows checks in the pull request.
 
 ```bash
 source bootstrap/env.sh
-shfmt -w bootstrap/*.sh scripts/*.sh tests/validation/*.sh
+shfmt -w bootstrap scripts tests/validation
 packer fmt -recursive images
 bash scripts/validate.sh
 git diff --check
@@ -19,7 +19,7 @@ For PowerShell use the bundled module in a project shell. Preview formatted
 text before replacing the original.
 
 ```powershell
-Import-Module ./.tools/analyzer/PSScriptAnalyzer.psd1
+Import-Module ./.tools/installed/analyzer/PSScriptAnalyzer.psd1
 Invoke-Formatter -ScriptDefinition (Get-Content -Raw ./scripts/windows/Test-BuildHost.ps1)
 ```
 

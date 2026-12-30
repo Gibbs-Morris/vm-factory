@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source bootstrap/env.sh
-[[ -x .tools/venv/bin/yamllint ]] || {
+bash scripts/check-paths.sh
+sha256sum --check --status .tools/installed/manifest.sha256 || {
   echo "Run bash bootstrap/setup.sh first" >&2
   exit 1
 }
+
+source bootstrap/env.sh
+for tool in packer pwsh shellcheck shfmt actionlint gitleaks yamllint; do
+  if [[ $(command -v "$tool") != "$PWD/.tools/installed/"* ]]; then
+    echo "Missing pinned $tool. Run bash bootstrap/setup.sh" >&2
+    exit 1
+  fi
+done
+bash tests/validation/paths.sh
 
 # Include new source files locally, excluding ignored caches and private inputs.
 files=$(mktemp -d .tools/scan.XXXXXXXX)
@@ -13,17 +22,23 @@ trap 'rm -rf -- "$files"' EXIT
 git ls-files -co --exclude-standard -z >"$files/paths"
 shell=() yaml=() powershell=() hcl=()
 while IFS= read -r -d '' path; do
-  [[ -e $path ]] || continue
-  case ${path,,} in
-  *.vhd* | *.avhd* | *.iso | *.img | *.qcow* | *.vmdk | *.vdi | *.raw | *.ova | *.box | *.pem | *.key | *.pfx | *.ppk | *.vmcx | *.vmrs | *.vmgs | .env | *.env | .env.* | */user-data | */meta-data | .tools/*)
-    echo "Forbidden artifact or key: $path" >&2
+  if [[ -L $path ]]; then
+    echo "Refusing to validate a symlink: $path" >&2
     exit 1
-    ;;
+  fi
+  [[ -e $path ]] || continue
+  path="./$path"
+  case ${path,,} in
   *.sh) shell+=("$path") ;;
-  *.yaml | *.yml | .yamllint) yaml+=("$path") ;;
+  *.yaml | *.yml | ./.yamllint) yaml+=("$path") ;;
   *.ps1 | *.psm1 | *.psd1) powershell+=("$path") ;;
   *.pkr.hcl | *.pkrvars.hcl) hcl+=("$path") ;;
-  *.json) jq empty "$path" ;;
+  *.json)
+    jq -es 'length == 1' "$path" >/dev/null || {
+      echo "Expected a single JSON document in $path" >&2
+      exit 1
+    }
+    ;;
   esac
   cp -P --parents -- "$path" "$files/"
 done <"$files/paths"
@@ -36,7 +51,7 @@ actionlint
 pwsh -NoProfile -NonInteractive -File tests/validation/Analyze.ps1 "${powershell[@]}"
 for template in "${hcl[@]}"; do packer fmt -check -diff "$template"; done
 bash tests/validation/profile.sh
-.tools/venv/bin/python - <<'PY'
+.tools/installed/venv/bin/python -I - <<'PY'
 from pathlib import Path
 import yaml
 

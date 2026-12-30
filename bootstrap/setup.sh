@@ -12,7 +12,28 @@ for tool in git curl jq python3.12 unzip tar sha256sum; do
   }
 done
 
-mkdir -p .tools/{bin,cache,powershell,analyzer}
+bash scripts/check-paths.sh
+if [[ -L .tools || -L .tools/cache ]]; then
+  echo "Refusing a symlinked tools or cache directory" >&2
+  exit 1
+fi
+# Resolve the base interpreter before replacing a previously activated venv.
+python=$(python3.12 -I -c 'import sys; print(sys.base_prefix + "/bin/python3.12")')
+mkdir -p .tools/cache
+# Restore the prior toolchain if a download, verification or smoke test fails.
+backup=$(mktemp -d .tools/backup.XXXXXXXX)
+finish_install() {
+  if [[ -d $backup/installed && ! -f .tools/installed/manifest.sha256 ]]; then
+    rm -rf -- .tools/installed
+    mv "$backup/installed" .tools/installed
+  fi
+  rm -rf -- "$backup"
+}
+if [[ -d .tools/installed ]]; then
+  mv .tools/installed "$backup/"
+fi
+trap finish_install EXIT
+mkdir -p .tools/installed/{bin,powershell,analyzer}
 while read -r digest url; do
   archive=".tools/cache/${url##*/}"
   if [[ ! -f $archive ]]; then
@@ -25,26 +46,33 @@ while read -r digest url; do
     exit 1
   }
   case ${archive##*/} in
-  packer_*) unzip -oq "$archive" packer -d .tools/bin ;;
+  packer_*) unzip -oq "$archive" packer -d .tools/installed/bin ;;
   powershell-*)
-    tar -xzf "$archive" -C .tools/powershell
-    chmod +x .tools/powershell/pwsh
-    ln -sfn ../powershell/pwsh .tools/bin/pwsh
+    tar -xzf "$archive" -C .tools/installed/powershell
+    chmod +x .tools/installed/powershell/pwsh
+    ln -sfn ../powershell/pwsh .tools/installed/bin/pwsh
     ;;
-  PSScriptAnalyzer.*) unzip -oq "$archive" -d .tools/analyzer ;;
-  shfmt_*) install -m 755 "$archive" .tools/bin/shfmt ;;
-  shellcheck-*) tar -xzf "$archive" -C .tools/bin --strip-components=1 --wildcards '*/shellcheck' ;;
-  actionlint_* | gitleaks_*) tar -xzf "$archive" -C .tools/bin "$(basename "$archive" | cut -d_ -f1)" ;;
+  PSScriptAnalyzer.*) unzip -oq "$archive" -d .tools/installed/analyzer ;;
+  shfmt_*) install -m 755 "$archive" .tools/installed/bin/shfmt ;;
+  shellcheck-*) tar -xzf "$archive" -C .tools/installed/bin --strip-components=1 --wildcards '*/shellcheck' ;;
+  actionlint_* | gitleaks_*) tar -xzf "$archive" -C .tools/installed/bin "$(basename "$archive" | cut -d_ -f1)" ;;
   *)
     echo "Unknown package $archive" >&2; exit 1
     ;;
   esac
 done <bootstrap/tools.lock
 
-python3.12 -m venv .tools/venv
-.tools/venv/bin/python -m pip install --disable-pip-version-check --no-cache-dir \
+"$python" -I -m venv .tools/installed/venv
+.tools/installed/venv/bin/python -I -m pip install --disable-pip-version-check --no-cache-dir \
   --only-binary=:all: --require-hashes -r bootstrap/requirements.txt
 
+for binary in packer pwsh shellcheck shfmt actionlint gitleaks; do
+  [[ -x .tools/installed/bin/$binary ]] || {
+    echo "Missing pinned executable: $binary" >&2
+    exit 1
+  }
+done
+.tools/installed/venv/bin/python -I -m pip --no-cache-dir check
 source bootstrap/env.sh
 packer --version
 # PowerShell expands these variables.
@@ -52,11 +80,12 @@ packer --version
 pwsh -NoProfile -NonInteractive -Command '
   $ErrorActionPreference = "Stop"
   $PSVersionTable.PSVersion.ToString()
-  Import-Module ./.tools/analyzer/PSScriptAnalyzer.psd1
+  Import-Module ./.tools/installed/analyzer/PSScriptAnalyzer.psd1
   (Get-Module PSScriptAnalyzer).Version.ToString()
 '
 shellcheck --version
 shfmt --version
-yamllint --version
+.tools/installed/venv/bin/yamllint --version
 actionlint --version
 gitleaks version
+sha256sum bootstrap/{setup.sh,tools.lock,requirements.txt} >.tools/installed/manifest.sha256

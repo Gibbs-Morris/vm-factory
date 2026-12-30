@@ -16,6 +16,9 @@ Never use pull_request_target to execute PR code or connect the Windows
 workstation as a runner. Review changes before running them with any host
 privileges. Verify image and tool digests before use.
 
-Keep personal inputs outside Git. Inspect the staged diff before committing.
+Keep personal inputs outside Git. The validation gate rejects tracked files
+matching the root `.gitignore` even when force-added, including case variants
+on Windows. Keep generated seed data under ignored local directories.
+Source symlinks are disallowed so validation stays inside the checkout. Inspect the staged diff before committing.
 Gitleaks scans repository files and Git history with redacted output. It
 cannot guarantee detection of all credentials or inspect private VM disks.

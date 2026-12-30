@@ -14,6 +14,7 @@ __pycache__/
 !config/examples/*.pkrvars.json
 *.auto.pkrvars.*
 .env
+*.env
 .env.*
 *.local.*
 *.pem
@@ -23,6 +24,8 @@ __pycache__/
 id_*
 user-data
 meta-data
+network-config
+vendor-data
 secrets/
 
 # Build products, caches and logs
@@ -43,8 +46,11 @@ crash.*
 *.ova
 *.raw
 *.zip
-*.tar*
-*.env
-*.[Vv][Hh][Dd]*
-*.[Aa][Vv][Hh][Dd]*
+*.tar
+*.tar.*
+*.tgz
+*.[Vv][Hh][Dd]
+*.[Vv][Hh][Dd][Xx]
+*.[Aa][Vv][Hh][Dd]
+*.[Aa][Vv][Hh][Dd][Xx]
 *.[Ii][Ss][Oo]

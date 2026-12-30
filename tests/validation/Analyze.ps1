@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-Import-Module "$PSScriptRoot/../../.tools/analyzer/PSScriptAnalyzer.psd1"
+Import-Module "$PSScriptRoot/../../.tools/installed/analyzer/PSScriptAnalyzer.psd1"
 foreach ($file in $args) {
     $issues = Invoke-ScriptAnalyzer -Path $file -Severity Error, Warning
     if ($issues) {

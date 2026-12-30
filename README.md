@@ -20,7 +20,9 @@ bash scripts/validate.sh
 
 Setup verifies pinned downloads from GitHub Releases, HashiCorp Releases
 and PyPI. It installs under ignored `.tools/`, rechecks cached archives
-and can run again after lock changes. No administrator access or daemon
+and rebuilds the managed environment in `.tools/installed/`. Keep personal
+files outside this directory. Validation requires a fresh setup after changes
+to the install script or dependency pins. No administrator access or daemon
 is required. To use the tools interactively in Bash, run
 `source bootstrap/env.sh` in a dedicated shell. This also redirects XDG
 cache, data and configuration into the checkout for read-only home directories.
@@ -34,7 +36,9 @@ cd /workspace/vm-factory && bash bootstrap/setup.sh
 No start service is required. Use the existing isolated checkout.
 Validation scans the working files and available Git history for secrets,
 checks shell, YAML, JSON, workflows and PowerShell, then checks Packer
-formatting, syntax, example naming and invalid version rejection. It checks
+formatting, syntax, example naming and invalid version rejection. Until
+the first builder lands, the example must pass input validation with only
+Packer’s expected missing-build diagnostic. It checks
 three cloud-init security settings locally. These checks do not boot a VM
 or validate the complete cloud-init schema.
 

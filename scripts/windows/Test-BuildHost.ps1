@@ -12,8 +12,14 @@ if ((Get-Service vmms).Status -ne 'Running') {
 }
 $null = Get-VMHost -ErrorAction Stop
 $packer = Get-Command packer.exe -CommandType Application -ErrorAction Stop
-& $packer.Source version
+$version = & $packer.Source version
 if ($LASTEXITCODE -ne 0) {
     throw 'Packer failed to report its version.'
 }
-Get-VMSwitch | Select-Object Name, SwitchType
+& "$PSScriptRoot/../common/Assert-PackerVersion.ps1" -VersionLine $version
+$version
+$switches = @(Get-VMSwitch)
+if ($switches.Count -eq 0) {
+    throw 'No Hyper-V switches found. Prepare an isolated build network.'
+}
+$switches | Select-Object Name, SwitchType

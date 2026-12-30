@@ -8,7 +8,9 @@ pwsh -NoProfile -File ./scripts/windows/Test-BuildHost.ps1
 ```
 
 The script queries the management service and VM host, prints the Packer
-version and lists switches. Confirm the version and select an isolated
+version and lists switches. It fails if the version differs from the release
+in `bootstrap/tools.lock` or no switches exist. Verify the Windows binary
+against the publisher’s checksums before running it. Select an isolated
 switch with the necessary connectivity. It creates no resources.
 
 Once the builder exists, require evidence before promotion.
