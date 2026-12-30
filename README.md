@@ -1,0 +1,54 @@
+# vm-factory
+
+Build disposable development VMs from versioned, immutable base images.
+The first target is Ubuntu Server 24.04 LTS AMD64 on Windows 11 Hyper-V.
+
+**Foundation stage.** The repository validates an image naming contract and
+first-boot security defaults. It has no builder, unattended installer or
+deployment command yet. No disk image is distributed here.
+
+## Validate on Linux
+
+Use x86-64 Linux with Bash, Git, curl, jq, Python 3.12 with venv and pip,
+GNU coreutils, tar, gzip and unzip. The reference CI host is Ubuntu 24.04.
+Run these commands from a trusted checkout as a regular user.
+
+```bash
+bash bootstrap/setup.sh
+bash scripts/validate.sh
+```
+
+Setup verifies pinned downloads from GitHub Releases, HashiCorp Releases
+and PyPI. It installs under ignored `.tools/`, rechecks cached archives
+and can run again after lock changes. No administrator access or daemon
+is required. To use the tools interactively in Bash, run
+`source bootstrap/env.sh` in a dedicated shell. This also redirects XDG
+cache, data and configuration into the checkout for read-only home directories.
+
+For Codex Cloud set the install script to
+
+```bash
+cd /workspace/vm-factory && bash bootstrap/setup.sh
+```
+
+No start service is required. Use the existing isolated checkout.
+Validation scans the working files and available Git history for secrets,
+checks shell, YAML, JSON, workflows and PowerShell, then checks Packer
+formatting, syntax, example naming and invalid version rejection. It checks
+three cloud-init security settings locally. These checks do not boot a VM
+or validate the complete cloud-init schema.
+
+## First image
+
+[Example inputs](config/examples/base.pkrvars.json) resolve to
+`ubuntu-server-24.04-amd64-base-0.1.0`. This is an example identifier.
+Keep local overrides in ignored `config/local/`. The
+[cloud-config fragment](cloud-init/defaults.yaml) disables SSH passwords
+and direct root login and requests host key regeneration. Supply a unique
+instance ID and an authorized public key for a non-root user at deployment.
+The fragment alone provides no login credentials.
+
+See the [architecture](docs/architecture/overview.md), [host checks](tests/integration/README.md),
+[contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+
+Copyright 2026 Gibbs and Morris. Licensed under [Apache-2.0](LICENSE).

@@ -1,0 +1,12 @@
+---
+extends: default
+rules:
+  document-start: disable
+  truthy:
+    allowed-values: ['true', 'false']
+    check-keys: false
+  line-length:
+    max: 100
+  comments:
+    ignore: |
+      cloud-init/*.yaml
